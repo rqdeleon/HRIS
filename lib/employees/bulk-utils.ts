@@ -67,6 +67,30 @@ const HEADER_MAP: Record<string, keyof BulkUploadRow> = {
   'rate_per_hour': 'hourly_rate',
   'rate/hr': 'hourly_rate',
 
+  // hourly_rate (extra alias for exported header "Hourly Rate (PHP)")
+  'hourly rate (php)': 'hourly_rate',
+
+  // date_hired
+  'date_hired':   'date_hired',
+  'date hired':   'date_hired',
+  'hire_date':    'date_hired',
+  'hire date':    'date_hired',
+  'hired_date':   'date_hired',
+  'hired date':   'date_hired',
+  'date of hire': 'date_hired',
+
+  // contract_end_date
+  'contract_end_date':  'contract_end_date',
+  'contract end date':  'contract_end_date',
+  'contract_end':       'contract_end_date',
+  'contract end':       'contract_end_date',
+
+  // employment_type
+  'employment_type': 'employment_type',
+  'employment type': 'employment_type',
+  'emp_type':        'employment_type',
+  'emp type':        'employment_type',
+
   // gov IDs
   'sss_number': 'sss_number',
   'sss': 'sss_number',
@@ -80,11 +104,13 @@ const HEADER_MAP: Record<string, keyof BulkUploadRow> = {
   'pagibig': 'pagibig_number',
   'pag-ibig': 'pagibig_number',
   'pagibig number': 'pagibig_number',
+  'pag-ibig number': 'pagibig_number',
 
   'tin_id': 'tin_id',
   'tin': 'tin_id',
   'tin number': 'tin_id',
   'tin_number': 'tin_id',
+  'tin id': 'tin_id',
 }
 
 // ─── parseFile ────────────────────────────────────────────────────────────────
@@ -141,23 +167,33 @@ export async function parseFile(file: File): Promise<Record<string, string>[]> {
 }
 
 // ─── normaliseRow ─────────────────────────────────────────────────────────────
+const VALID_EMPLOYMENT_TYPES = ['regular', 'contractual', 'project-based', 'probationary'] as const
+
 export function normaliseRow(raw: Record<string, string>): BulkUploadRow {
   const hourlyRaw = raw['hourly_rate']
   const hourly = hourlyRaw ? parseFloat(hourlyRaw.replace(/[^\d.]/g, '')) : null
 
+  const empTypeRaw = (raw['employment_type'] ?? '').toLowerCase().trim()
+  const employment_type = VALID_EMPLOYMENT_TYPES.includes(empTypeRaw as typeof VALID_EMPLOYMENT_TYPES[number])
+    ? (empTypeRaw as 'regular' | 'contractual' | 'project-based' | 'probationary')
+    : null
+
   return {
-    employee_id:       (raw['employee_id']       || '').trim(),
-    name:              (raw['name']              || '').trim(),
-    email:             raw['email']              ? raw['email'].trim()              : null,
-    phone_number:      raw['phone_number']       ? raw['phone_number'].trim()       : null,
-    birth_day:         raw['birth_day']          ? raw['birth_day'].trim()          : null,
-    department:        raw['department']         ? raw['department'].trim()         : null,
-    position:          raw['position']           ? raw['position'].trim()           : null,
-    hourly_rate:       !isNaN(hourly as number) && hourly !== null ? hourly : null,
-    sss_number:        raw['sss_number']         ? raw['sss_number'].trim()         : null,
-    philhealth_number: raw['philhealth_number']  ? raw['philhealth_number'].trim()  : null,
-    pagibig_number:    raw['pagibig_number']     ? raw['pagibig_number'].trim()     : null,
-    tin_id:            raw['tin_id']             ? raw['tin_id'].trim()             : null,
+    employee_id:        (raw['employee_id']        || '').trim(),
+    name:               (raw['name']               || '').trim(),
+    email:              raw['email']               ? raw['email'].trim()               : null,
+    phone_number:       raw['phone_number']        ? raw['phone_number'].trim()        : null,
+    birth_day:          raw['birth_day']           ? raw['birth_day'].trim()           : null,
+    date_hired:         raw['date_hired']          ? raw['date_hired'].trim()          : null,
+    contract_end_date:  raw['contract_end_date']   ? raw['contract_end_date'].trim()   : null,
+    employment_type,
+    department:         raw['department']          ? raw['department'].trim()          : null,
+    position:           raw['position']            ? raw['position'].trim()            : null,
+    hourly_rate:        !isNaN(hourly as number) && hourly !== null ? hourly : null,
+    sss_number:         raw['sss_number']          ? raw['sss_number'].trim()          : null,
+    philhealth_number:  raw['philhealth_number']   ? raw['philhealth_number'].trim()   : null,
+    pagibig_number:     raw['pagibig_number']      ? raw['pagibig_number'].trim()      : null,
+    tin_id:             raw['tin_id']              ? raw['tin_id'].trim()              : null,
   }
 }
 
@@ -253,6 +289,18 @@ export function hasChanges(
 
   if (incoming.birth_day !== null && incoming.birth_day !== undefined) {
     check('birth_day', existing.birth_day, incoming.birth_day)
+  }
+
+  if (incoming.date_hired !== null && incoming.date_hired !== undefined) {
+    check('date_hired', existing.date_hired, incoming.date_hired)
+  }
+
+  if (incoming.contract_end_date !== null && incoming.contract_end_date !== undefined) {
+    check('contract_end_date', existing.contract_end_date, incoming.contract_end_date)
+  }
+
+  if (incoming.employment_type !== null && incoming.employment_type !== undefined) {
+    check('employment_type', existing.employment_type, incoming.employment_type)
   }
 
   if (incoming.position !== null && incoming.position !== undefined) {
@@ -392,12 +440,14 @@ export function detectChanges(
 export function generateTemplate(): Blob {
   const headers = [
     'employee_id', 'name', 'email', 'phone_number', 'birth_day',
+    'date_hired', 'contract_end_date', 'employment_type',
     'department', 'position', 'hourly_rate',
     'sss_number', 'philhealth_number', 'pagibig_number', 'tin_id',
   ]
 
   const example = [
     'EMP-000001', 'Juan Dela Cruz', 'juan@company.com', '09171234567', '1990-01-15',
+    '2020-06-01', '', 'regular',
     'Engineering', 'Software Engineer', '150.00',
     '01-2345678-9', '1234-5678-9012', '1234-5678-9012', '123-456-789-000',
   ]
@@ -422,8 +472,9 @@ export function generateTemplate(): Blob {
 export function generateExport(employees: (EmployeeRow & { departments?: { name: string } | null })[]): Blob {
   const headers = [
     'Employee ID', 'Name', 'Email', 'Phone Number', 'Birthday',
-    'Department', 'Position', 'Hourly Rate (PHP)',
-    'SSS Number', 'PhilHealth Number', 'Pag-IBIG Number', 'TIN ID',
+    'Date Hired', 'Contract End Date', 'Employment Type',
+    'Department', 'Position', 'Hourly Rate',
+    'SSS Number', 'PhilHealth Number', 'Pagibig Number', 'TIN Number',
     'Date Added',
   ]
 
@@ -433,6 +484,9 @@ export function generateExport(employees: (EmployeeRow & { departments?: { name:
     e.email ?? '',
     e.phone_number ?? '',
     e.birth_day ?? '',
+    e.date_hired ?? '',
+    e.contract_end_date ?? '',
+    e.employment_type ?? '',
     e.departments?.name ?? e.department ?? '',
     e.position ?? '',
     e.hourly_rate,
@@ -446,8 +500,9 @@ export function generateExport(employees: (EmployeeRow & { departments?: { name:
   const ws = XLSX.utils.aoa_to_sheet([headers, ...rows])
   ws['!cols'] = [
     { wch: 14 }, { wch: 22 }, { wch: 28 }, { wch: 16 }, { wch: 14 },
-    { wch: 16 }, { wch: 20 }, { wch: 18 },
-    { wch: 16 }, { wch: 18 }, { wch: 16 }, { wch: 18 }, { wch: 14 },
+    { wch: 14 }, { wch: 18 }, { wch: 16 },
+    { wch: 16 }, { wch: 20 }, { wch: 14 },
+    { wch: 16 }, { wch: 18 }, { wch: 16 }, { wch: 16 }, { wch: 14 },
   ]
 
   const wb = XLSX.utils.book_new()

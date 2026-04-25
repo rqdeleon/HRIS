@@ -1,9 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { PageHeader } from '@/components/ui/shared'
-import { SettingsForm }     from './SettingsForm'
-import { ShiftManager }     from './ShiftManager'
-import { DepartmentManager } from './DepartmentManager'
-import { CompanyInfoForm }  from './CompanyInfoForm'
+import { SetupTabs } from './SetupTabs'
 import { DEFAULT_SETTINGS } from '@/lib/settings'
 
 export default async function SetupPage() {
@@ -27,12 +24,11 @@ export default async function SetupPage() {
         title="System Setup"
         description="Configure company info, departments, payroll rules, and shifts"
       />
-      <div className="space-y-6 max-w-2xl">
-        <CompanyInfoForm settings={s} />
-        <DepartmentManager departments={departments ?? []} />
-        <ShiftManager shifts={shifts ?? []} />
-        <SettingsForm settings={s} />
-      </div>
+      <SetupTabs
+        settings={s}
+        shifts={shifts ?? []}
+        departments={departments ?? []}
+      />
     </div>
   )
 }

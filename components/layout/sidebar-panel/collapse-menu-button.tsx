@@ -63,7 +63,7 @@ export function CollapseMenuButton({
       >
         <Button
           variant={active ? "secondary" : "ghost"}
-          className="w-full justify-start h-10"
+          className={cn("w-full justify-start h-10 ", active && "border-l-2 border-primary rounded-l-none pl-3.5")}
         >
           <div className="w-full items-center flex justify-between">
             <div className="flex items-center">
@@ -132,7 +132,7 @@ export function CollapseMenuButton({
             <DropdownMenuTrigger asChild>
               <Button
                 variant={active ? "secondary" : "ghost"}
-                className="w-full justify-start h-10 mb-1"
+                className={cn("w-full justify-start h-10 mb-1", active && "border-l-2 border-primary rounded-l-none pl-3.5")}
               >
                 <div className="w-full items-center flex justify-between">
                   <div className="flex items-center">

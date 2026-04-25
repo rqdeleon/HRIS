@@ -42,18 +42,21 @@ export async function applyBulkChanges(input: ApplyChangesInput): Promise<ApplyC
     const deptId = d.department ? (deptMap[d.department.toLowerCase()] ?? null) : null
 
     const payload = {
-      employee_id:       d.employee_id,
-      name:              d.name,
-      email:             d.email             || null,
-      phone_number:      d.phone_number      || null,
-      hourly_rate:       d.hourly_rate       ?? 0,
-      position:          d.position          || null,
-      department_id:     deptId,
-      birth_day:         d.birth_day         || null,
-      sss_number:        d.sss_number        || null,
-      philhealth_number: d.philhealth_number || null,
-      pagibig_number:    d.pagibig_number    || null,
-      tin_id:            d.tin_id            || null,
+      employee_id:        d.employee_id,
+      name:               d.name,
+      email:              d.email              || null,
+      phone_number:       d.phone_number       || null,
+      hourly_rate:        d.hourly_rate        ?? 0,
+      position:           d.position           || null,
+      department_id:      deptId,
+      birth_day:          d.birth_day          || null,
+      date_hired:         d.date_hired         || null,
+      contract_end_date:  d.contract_end_date  || null,
+      employment_type:    d.employment_type    || null,
+      sss_number:         d.sss_number         || null,
+      philhealth_number:  d.philhealth_number  || null,
+      pagibig_number:     d.pagibig_number     || null,
+      tin_id:             d.tin_id             || null,
     }
 
     const { error } = await supabase.from('employees').insert(payload)
@@ -73,16 +76,19 @@ export async function applyBulkChanges(input: ApplyChangesInput): Promise<ApplyC
 
     for (const field of row.changedFields) {
       switch (field) {
-        case 'name':             patch.name              = d.name; break
-        case 'email':            patch.email             = d.email || null; break
-        case 'phone_number':     patch.phone_number      = d.phone_number || null; break
-        case 'birth_day':        patch.birth_day         = d.birth_day || null; break
-        case 'position':         patch.position          = d.position || null; break
-        case 'hourly_rate':      patch.hourly_rate       = d.hourly_rate; break
-        case 'sss_number':       patch.sss_number        = d.sss_number || null; break
-        case 'philhealth_number':patch.philhealth_number = d.philhealth_number || null; break
-        case 'pagibig_number':   patch.pagibig_number    = d.pagibig_number || null; break
-        case 'tin_id':           patch.tin_id            = d.tin_id || null; break
+        case 'name':              patch.name               = d.name; break
+        case 'email':             patch.email              = d.email || null; break
+        case 'phone_number':      patch.phone_number       = d.phone_number || null; break
+        case 'birth_day':         patch.birth_day          = d.birth_day || null; break
+        case 'date_hired':        patch.date_hired         = d.date_hired || null; break
+        case 'contract_end_date': patch.contract_end_date  = d.contract_end_date || null; break
+        case 'employment_type':   patch.employment_type    = d.employment_type || null; break
+        case 'position':          patch.position           = d.position || null; break
+        case 'hourly_rate':       patch.hourly_rate        = d.hourly_rate; break
+        case 'sss_number':        patch.sss_number         = d.sss_number || null; break
+        case 'philhealth_number': patch.philhealth_number  = d.philhealth_number || null; break
+        case 'pagibig_number':    patch.pagibig_number     = d.pagibig_number || null; break
+        case 'tin_id':            patch.tin_id             = d.tin_id || null; break
         case 'department': {
           const deptId = d.department
             ? (deptMap[d.department.toLowerCase()] ?? null)

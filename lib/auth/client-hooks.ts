@@ -4,8 +4,9 @@
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { User } from '@supabase/supabase-js'
-import { ProfileRow, AppRole } from '@/types'
+import { AppRole } from '@/types'
 import { createPermissionChecker } from '@/lib/rbac/permissions'
+import { useProfileContext } from './profile-context'
 
 export function useUser() {
   const [user, setUser] = useState<User | null>(null)
@@ -13,7 +14,7 @@ export function useUser() {
 
   useEffect(() => {
     const supabase = createClient()
-    
+
     supabase.auth.getUser().then(({ data: { user } }) => {
       setUser(user)
       setLoading(false)
@@ -32,61 +33,15 @@ export function useUser() {
   return { user, loading }
 }
 
+// Reads from the ProfileProvider — no subscription created here
 export function useProfile() {
-  const [profile, setProfile] = useState<ProfileRow | null>(null)
-  const [loading, setLoading] = useState(true)
-  const { user } = useUser()
-
-  useEffect(() => {
-    if (!user) {
-      setProfile(null)
-      setLoading(false)
-      return
-    }
-
-    const supabase = createClient()
-    
-    supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', user.id)
-      .single()
-      .then(({ data }) => {
-        setProfile(data)
-        setLoading(false)
-      })
-
-    // Subscribe to profile changes
-    const channel = supabase
-      .channel('profile-changes')
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'profiles',
-          filter: `id=eq.${user.id}`,
-        },
-        (payload) => {
-          setProfile(payload.new as ProfileRow)
-        }
-      )
-      .subscribe()
-
-    return () => {
-      supabase.removeChannel(channel)
-    }
-  }, [user])
-
-  return { profile, loading }
+  return useProfileContext()
 }
 
 export function usePermissions() {
   const { profile } = useProfile()
-  
-  if (!profile) {
-    return null
-  }
-  
+
+  if (!profile) return null
+
   return createPermissionChecker(profile.role, profile.id)
 }

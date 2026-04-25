@@ -123,6 +123,75 @@ export async function revertShiftOverride(attendanceId: string) {
   return { success: true }
 }
 
+// ─── Edit time_in / time_out manually ───────────────────────
+const updateTimeSchema = z.object({
+  id:       z.string().uuid(),
+  time_in:  z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/),
+  time_out: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/).nullable(),
+})
+
+export async function updateAttendanceTime(
+  id: string,
+  time_in: string,
+  time_out: string | null,
+) {
+  const validated = updateTimeSchema.safeParse({ id, time_in, time_out })
+  if (!validated.success) return { error: 'Invalid time format' }
+
+  const supabase = await createClient()
+
+  // Recompute hours (meal break deducted inside computeHoursWorked)
+  const hours_worked = time_out ? computeHoursWorked(time_in, time_out) : null
+
+  // Fetch current shift to recompute tardiness
+  const { data: record } = await supabase
+    .from('attendance')
+    .select('shift_id')
+    .eq('id', id)
+    .single()
+
+  if (!record) return { error: 'Record not found' }
+
+  let tardiness_minutes = 0
+  if (record.shift_id) {
+    const { data: shift } = await supabase
+      .from('shifts')
+      .select('*')
+      .eq('id', record.shift_id)
+      .single()
+    if (shift) {
+      tardiness_minutes = computeTardiness(time_in, shift as ShiftRow)
+    }
+  }
+
+  const { error } = await supabase
+    .from('attendance')
+    .update({ time_in, time_out, hours_worked, tardiness_minutes })
+    .eq('id', id)
+
+  if (error) return { error: error.message }
+
+  revalidatePath('/attendance')
+  return { success: true }
+}
+
+// ─── Approve / reject OT for a record ───────────────────────
+export async function setOtApproval(id: string, approved: boolean) {
+  if (!id) return { error: 'Invalid ID' }
+
+  const supabase = await createClient()
+
+  const { error } = await supabase
+    .from('attendance')
+    .update({ ot_approved: approved })
+    .eq('id', id)
+
+  if (error) return { error: error.message }
+
+  revalidatePath('/attendance')
+  return { success: true }
+}
+
 // ─── Delete single record ────────────────────────────────────
 export async function deleteAttendanceRecord(id: string) {
   const supabase = await createClient()

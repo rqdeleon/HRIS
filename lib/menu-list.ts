@@ -50,12 +50,12 @@ export function getMenuList(pathname: string): Group[] {
         {
           href: `/employees/`,
           label: "Employees",
-          active: false,
+          active: pathname.includes("/employees") || pathname.includes("/employees/upload"),
           icon: UsersIcon,
           submenus: [
             {
               href:'/employees',
-              label: "Employees",
+              label: "Records",
               active: pathname === "/employees"
             },
             {
@@ -69,7 +69,7 @@ export function getMenuList(pathname: string): Group[] {
         {
           href: `/attendance/`,
           label: "Attendance",
-          active: false,
+          active: pathname.includes("/attendance") || pathname.includes("/attendance/upload"),
           icon: Clock,
           submenus: [
             {
@@ -106,7 +106,7 @@ export function getMenuList(pathname: string): Group[] {
         {
           href: `/payslip`,
           label: "Payslip",
-          active: pathname.includes("/Payslip"),
+          active: pathname.includes("/payslip"),
           icon: Receipt,
           submenus: []
         }
@@ -118,14 +118,14 @@ export function getMenuList(pathname: string): Group[] {
         {
           href: `/setup/`,
           label: "Setup",
-          active: pathname.includes("/setup/"),
+          active: pathname.includes("/setup"),
           icon: Settings,
           submenus: []
         },
         {
           href: `/users/`,
           label: "User",
-          active: pathname.includes("/users/"),
+          active: pathname.includes("/users"),
           icon: User2,
           submenus: []
         },

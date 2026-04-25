@@ -44,17 +44,70 @@ export type EmployeeRow = {
   id: string
   employee_id: string          // display ID e.g. "EMP-000001"
   name: string
-  email?: string | null        // NOW OPTIONAL
-  phone_number?: string | null // NEW FIELD
+  email?: string | null
+  phone_number?: string | null
   hourly_rate: number
   position?: string | null
-  department?: string | null    // legacy text column (still exists)
+  department?: string | null    // legacy text column
   department_id?: string | null // FK to departments table
   birth_day?: string | null
+  date_hired?: string | null
+  contract_end_date?: string | null
+  employment_type?: 'regular' | 'contractual' | 'project-based' | 'probationary' | null
   sss_number?: string | null
   philhealth_number?: string | null
   pagibig_number?: string | null
   tin_id?: string | null
+  created_at: string
+}
+
+// ─── Employee movement types ──────────────────────────────────
+export type TrainingStatus = 'scheduled' | 'ongoing' | 'completed'
+export type WarningType = 'verbal' | 'written' | 'final'
+export type NoteCategory = 'general' | 'previous_company' | 'previous_department' | 'other'
+
+export type EmployeeTraining = {
+  id: string
+  employee_id: string
+  title: string
+  provider: string | null
+  status: TrainingStatus
+  start_date: string | null
+  end_date: string | null
+  notes: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type EmployeeWarning = {
+  id: string
+  employee_id: string
+  type: WarningType
+  subject: string
+  description: string | null
+  issued_date: string
+  created_at: string
+  updated_at: string
+}
+
+export type EmployeeNote = {
+  id: string
+  employee_id: string
+  content: string
+  category: NoteCategory
+  created_at: string
+  updated_at: string
+}
+
+export type EmployeeContact = {
+  id: string
+  employee_id: string
+  name: string
+  relationship: string
+  phone: string | null
+  email: string | null
+  address: string | null
+  is_primary: boolean
   created_at: string
 }
 
@@ -70,6 +123,9 @@ export type BulkUploadRow = {
   email?: string | null
   phone_number?: string | null
   birth_day?: string | null
+  date_hired?: string | null
+  contract_end_date?: string | null
+  employment_type?: 'regular' | 'contractual' | 'project-based' | 'probationary' | null
   department?: string | null
   position?: string | null
   hourly_rate?: number | null
@@ -110,6 +166,7 @@ export type AttendanceRow = {
   shift_id: string | null
   is_manual_shift: boolean
   tardiness_minutes: number
+  ot_approved: boolean
   created_at: string
 }
 
@@ -124,6 +181,7 @@ export type AttendanceDetailRow = {
   shift_id: string | null
   is_manual_shift: boolean
   tardiness_minutes: number
+  ot_approved: boolean
   created_at: string
   employee_code: string
   employee_name: string
@@ -133,6 +191,36 @@ export type AttendanceDetailRow = {
   shift_start_time: string | null
   shift_end_time: string | null
   shift_is_overnight: boolean | null
+}
+
+// ─── Statutory deduction bracket types ───────────────────────
+export type TaxBracket = {
+  min: number
+  max: number | null
+  base_tax: number
+  rate: number
+}
+
+export type SSSBracket = {
+  min: number
+  max: number | null
+  ee_contribution: number
+}
+
+// ─── Recurring / manual deduction types ──────────────────────
+export type RecurringDeduction = {
+  id: string
+  employee_id: string
+  label: string
+  amount: number
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export type ManualDeductionEntry = {
+  label: string
+  amount: number
 }
 
 // ─── Payroll ─────────────────────────────────────────────────
@@ -153,8 +241,21 @@ export type PayrollItemRow = {
   employee_id: string
   regular_hours: number
   overtime_hours: number
+  sunday_hours: number
+  sunday_pay: number
+  holiday_hours: number
+  holiday_pay: number
   regular_pay: number
   overtime_pay: number
+  gross_pay: number
+  philhealth_ee: number
+  sss_ee: number
+  pagibig_ee: number
+  withholding_tax: number
+  total_mandatory_deductions: number
+  manual_deductions: number
+  total_deductions: number
+  net_pay: number
   total_pay: number
   created_at: string
 }
@@ -165,6 +266,7 @@ export type PayrollSummaryRow = PayrollItemRow & {
   employee_name: string
   employee_email: string
   employee_department: string | null
+  employee_department_id: string | null
   hourly_rate: number
   start_date: string
   end_date: string
@@ -182,6 +284,19 @@ export type SettingsRow = {
   minimum_hours_per_day: number
   payroll_frequency: 'weekly' | 'bi-weekly' | 'semi-monthly' | 'monthly'
   payroll_period_days: number
+  // Work differentials
+  enable_sunday_differential: boolean
+  sunday_differential_rate: number
+  enable_holiday_differential: boolean
+  holiday_differential_rate: number
+  holidays: string[]
+  // Statutory deductions
+  philhealth_employee_rate: number
+  sss_brackets: SSSBracket[]
+  pagibig_employee_rate: number
+  pagibig_max_monthly: number
+  tax_brackets: TaxBracket[]
+  deduction_period_divisor: number
   // Company info
   company_name: string | null
   company_email: string | null
@@ -241,8 +356,21 @@ export type PayrollComputationResult = {
   employee_id: string
   regular_hours: number
   overtime_hours: number
+  sunday_hours: number
+  sunday_pay: number
+  holiday_hours: number
+  holiday_pay: number
   regular_pay: number
   overtime_pay: number
+  gross_pay: number
+  philhealth_ee: number
+  sss_ee: number
+  pagibig_ee: number
+  withholding_tax: number
+  total_mandatory_deductions: number
+  manual_deductions: number
+  total_deductions: number
+  net_pay: number
   total_pay: number
 }
 
@@ -296,6 +424,31 @@ export type Database = {
         Row: SettingsRow
         Insert: Omit<SettingsRow, 'updated_at'>
         Update: Partial<Omit<SettingsRow, 'id'>>
+      }
+      employee_recurring_deductions: {
+        Row: RecurringDeduction
+        Insert: Omit<RecurringDeduction, 'id' | 'created_at' | 'updated_at'>
+        Update: Partial<Omit<RecurringDeduction, 'id' | 'created_at'>>
+      }
+      employee_trainings: {
+        Row: EmployeeTraining
+        Insert: Omit<EmployeeTraining, 'id' | 'created_at' | 'updated_at'>
+        Update: Partial<Omit<EmployeeTraining, 'id' | 'created_at'>>
+      }
+      employee_warnings: {
+        Row: EmployeeWarning
+        Insert: Omit<EmployeeWarning, 'id' | 'created_at' | 'updated_at'>
+        Update: Partial<Omit<EmployeeWarning, 'id' | 'created_at'>>
+      }
+      employee_notes: {
+        Row: EmployeeNote
+        Insert: Omit<EmployeeNote, 'id' | 'created_at' | 'updated_at'>
+        Update: Partial<Omit<EmployeeNote, 'id' | 'created_at'>>
+      }
+      employee_contacts: {
+        Row: EmployeeContact
+        Insert: Omit<EmployeeContact, 'id' | 'created_at'>
+        Update: Partial<Omit<EmployeeContact, 'id' | 'created_at'>>
       }
     }
     Views: {

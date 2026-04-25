@@ -47,6 +47,10 @@ export interface DataTableProps<TData, TValue> {
     columns: { header: string; key: string }[]
   }
   pageSize?: number
+  /** Columns hidden on mount (column id → false). Useful for filter-only columns. */
+  initialColumnVisibility?: VisibilityState
+  /** Sort state applied on mount */
+  initialSorting?: SortingState
 }
 
 // ─── Custom global filter function ───────────────────────────
@@ -81,12 +85,14 @@ export function DataTable<TData, TValue>({
   facetFilter,
   exportConfig,
   pageSize = 10,
+  initialColumnVisibility,
+  initialSorting,
 }: DataTableProps<TData, TValue>) {
   const [globalFilter, setGlobalFilter] = React.useState("")
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
-  const [sorting, setSorting] = React.useState<SortingState>([])
+  const [sorting, setSorting] = React.useState<SortingState>(initialSorting ?? [])
   const [rowSelection, setRowSelection] = React.useState({})
-  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({})
+  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>(initialColumnVisibility ?? {})
 
   // Inject searchKeys into each row so our custom filterFn can find them
   const dataWithMeta = React.useMemo(

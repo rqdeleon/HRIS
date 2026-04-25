@@ -49,3 +49,39 @@ xlxs or save it CVS
 
 ## Alert and notification
 
+APRIL 20
+
+## EMPLOYEE CRUD
+
+1. bulk upload tru cvs or xlsx (done)
+2. add phone number (done)
+
+
+### EMPLOYEE
+1. tracker
+  a. contract expiration
+  b. training done
+  c. movement
+  d. warning, verbal warning
+
+### TIME KEEPER
+1. 9 hrs. not including 1 hr meal break
+
+### PAYROLL
+1. deductions
+  a. SSS
+  b. PHILHEALTH
+  C. PAGIBIG
+  D. withhelding tax
+
+  manual deduction
+  - loan
+  - 
+
+### REPORTS
+1. per department report
+
+
+
+
+

@@ -5,31 +5,91 @@ import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 
 // ─── Settings ────────────────────────────────────────────────
-const settingsSchema = z.object({
-  default_hourly_rate:   z.coerce.number().min(0),
-  overtime_multiplier:   z.coerce.number().min(1),
-  enable_overtime:       z.coerce.boolean(),
-  regular_hours_per_day: z.coerce.number().min(1).max(24),
-  minimum_hours_per_day: z.coerce.number().min(0).max(24),
-  payroll_frequency:     z.enum(['weekly', 'bi-weekly', 'semi-monthly', 'monthly']),
-  payroll_period_days:   z.coerce.number().min(1).max(31),
+const bracketArraySchema = z.string().transform((s, ctx) => {
+  try { return JSON.parse(s) }
+  catch { ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Invalid JSON' }); return z.NEVER }
 })
 
-export async function updateSettings(formData: FormData) {
+const dateArraySchema = z.string().transform((s, ctx) => {
+  try {
+    const arr = JSON.parse(s)
+    if (!Array.isArray(arr)) throw new Error()
+    return arr as string[]
+  } catch {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Invalid holidays JSON' })
+    return z.NEVER
+  }
+})
+
+const payrollSettingsSchema = z.object({
+  default_hourly_rate:          z.coerce.number().min(0),
+  overtime_multiplier:          z.coerce.number().min(1),
+  enable_overtime:              z.coerce.boolean(),
+  regular_hours_per_day:        z.coerce.number().min(1).max(24),
+  minimum_hours_per_day:        z.coerce.number().min(0).max(24),
+  payroll_frequency:            z.enum(['weekly', 'bi-weekly', 'semi-monthly', 'monthly']),
+  payroll_period_days:          z.coerce.number().min(1).max(31),
+  enable_sunday_differential:   z.coerce.boolean(),
+  sunday_differential_rate:     z.coerce.number().min(1),
+  enable_holiday_differential:  z.coerce.boolean(),
+  holiday_differential_rate:    z.coerce.number().min(1),
+  holidays:                     dateArraySchema,
+})
+
+const deductionSettingsSchema = z.object({
+  philhealth_employee_rate:   z.coerce.number().min(0).max(1),
+  pagibig_employee_rate:      z.coerce.number().min(0).max(1),
+  pagibig_max_monthly:        z.coerce.number().min(0),
+  deduction_period_divisor:   z.coerce.number().int().min(1).max(12),
+  sss_brackets:               bracketArraySchema,
+  tax_brackets:               bracketArraySchema,
+})
+
+export async function updatePayrollSettings(formData: FormData) {
   const supabase = await createClient()
 
   const raw = {
-    default_hourly_rate:   formData.get('default_hourly_rate'),
-    overtime_multiplier:   formData.get('overtime_multiplier'),
-    enable_overtime:       formData.get('enable_overtime') === 'true',
-    regular_hours_per_day: formData.get('regular_hours_per_day'),
-    minimum_hours_per_day: formData.get('minimum_hours_per_day'),
-    payroll_frequency:     formData.get('payroll_frequency'),
-    payroll_period_days:   formData.get('payroll_period_days'),
+    default_hourly_rate:         formData.get('default_hourly_rate'),
+    overtime_multiplier:         formData.get('overtime_multiplier'),
+    enable_overtime:             formData.get('enable_overtime') === 'true',
+    regular_hours_per_day:       formData.get('regular_hours_per_day'),
+    minimum_hours_per_day:       formData.get('minimum_hours_per_day'),
+    payroll_frequency:           formData.get('payroll_frequency'),
+    payroll_period_days:         formData.get('payroll_period_days'),
+    enable_sunday_differential:  formData.get('enable_sunday_differential') === 'true',
+    sunday_differential_rate:    formData.get('sunday_differential_rate'),
+    enable_holiday_differential: formData.get('enable_holiday_differential') === 'true',
+    holiday_differential_rate:   formData.get('holiday_differential_rate'),
+    holidays:                    formData.get('holidays') || '[]',
   }
 
-  const validated = settingsSchema.safeParse(raw)
-  if (!validated.success) return { error: validated.error.message }
+  const validated = payrollSettingsSchema.safeParse(raw)
+  if (!validated.success) return { error: validated.error.issues[0]?.message ?? 'Validation error' }
+
+  const { error } = await supabase
+    .from('settings')
+    .upsert({ id: 1, ...validated.data, updated_at: new Date().toISOString() })
+
+  if (error) return { error: error.message }
+
+  revalidatePath('/setup')
+  return { success: true }
+}
+
+export async function updateDeductionSettings(formData: FormData) {
+  const supabase = await createClient()
+
+  const raw = {
+    philhealth_employee_rate:   formData.get('philhealth_employee_rate'),
+    pagibig_employee_rate:      formData.get('pagibig_employee_rate'),
+    pagibig_max_monthly:        formData.get('pagibig_max_monthly'),
+    deduction_period_divisor:   formData.get('deduction_period_divisor'),
+    sss_brackets:               formData.get('sss_brackets') || '[]',
+    tax_brackets:               formData.get('tax_brackets') || '[]',
+  }
+
+  const validated = deductionSettingsSchema.safeParse(raw)
+  if (!validated.success) return { error: validated.error.issues[0]?.message ?? 'Validation error' }
 
   const { error } = await supabase
     .from('settings')

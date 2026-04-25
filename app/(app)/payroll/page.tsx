@@ -4,8 +4,14 @@ import { DollarSign } from 'lucide-react'
 import Link from 'next/link'
 import { formatCurrency } from '@/lib/payroll'
 import { CreatePayrollDialog } from './CreatePayrollDialog'
+import { PayrollListDeptFilter } from './PayrollListDeptFilter'
 
-export default async function PayrollPage() {
+export default async function PayrollPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ dept?: string }>
+}) {
+  const { dept } = await searchParams
   const supabase = await createClient()
 
   const { data: runs } = await supabase
@@ -13,16 +19,27 @@ export default async function PayrollPage() {
     .select('*')
     .order('created_at', { ascending: false })
 
-  // Get totals for each run
+  const { data: departments } = await supabase
+    .from('departments')
+    .select('id, name')
+    .order('name')
+
+  // Fetch net_pay totals from payroll_summary (supports dept filter)
   const runTotals: Record<string, number> = {}
   if (runs && runs.length > 0) {
-    const { data: allItems } = await supabase
-      .from('payroll_items')
-      .select('payroll_run_id, total_pay')
+    let itemsQuery = supabase
+      .from('payroll_summary')
+      .select('payroll_run_id, net_pay')
 
-    if (allItems) {
-      for (const item of allItems) {
-        runTotals[item.payroll_run_id] = (runTotals[item.payroll_run_id] ?? 0) + item.total_pay
+    if (dept) {
+      itemsQuery = itemsQuery.eq('employee_department_id', dept)
+    }
+
+    const { data: summaryItems } = await itemsQuery
+
+    if (summaryItems) {
+      for (const item of summaryItems) {
+        runTotals[item.payroll_run_id] = (runTotals[item.payroll_run_id] ?? 0) + item.net_pay
       }
     }
   }
@@ -35,6 +52,15 @@ export default async function PayrollPage() {
       >
         <CreatePayrollDialog />
       </PageHeader>
+
+      <div className="flex items-center gap-3 mb-4">
+        <PayrollListDeptFilter departments={departments ?? []} selectedDept={dept} />
+        {dept && (
+          <span className="text-xs text-gray-500">
+            Showing net payroll for selected department only
+          </span>
+        )}
+      </div>
 
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
         {(!runs || runs.length === 0) ? (
@@ -50,7 +76,7 @@ export default async function PayrollPage() {
               <tr className="border-b border-gray-100 bg-gray-50">
                 <th className="text-left px-5 py-3 font-medium text-gray-500">Period</th>
                 <th className="text-left px-5 py-3 font-medium text-gray-500">Status</th>
-                <th className="text-right px-5 py-3 font-medium text-gray-500">Total Payroll</th>
+                <th className="text-right px-5 py-3 font-medium text-gray-500">Net Payroll</th>
                 <th className="text-left px-5 py-3 font-medium text-gray-500">Approved By</th>
                 <th className="text-right px-5 py-3 font-medium text-gray-500">Created</th>
                 <th className="px-5 py-3"></th>
@@ -78,7 +104,7 @@ export default async function PayrollPage() {
                   </td>
                   <td className="px-5 py-4 text-right">
                     <Link
-                      href={`/payroll/${run.id}`}
+                      href={`/payroll/${run.id}${dept ? `?dept=${dept}` : ''}`}
                       className="text-blue-600 hover:underline text-xs font-medium"
                     >
                       View →

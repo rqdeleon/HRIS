@@ -89,9 +89,30 @@ export function EditEmployeeForm({ employee, departments }: Props) {
               <input name="position" type="text" defaultValue={employee.position ?? ''} placeholder="e.g. Engineer" className={inp} />
             </div>
           </div>
-          <div className="mt-4">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Hourly Rate (PHP) *</label>
-            <input name="hourly_rate" type="number" required min="0" step="0.01" defaultValue={employee.hourly_rate} className="w-48 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white" />
+          <div className="grid grid-cols-2 gap-4 mt-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Employment Type</label>
+              <select name="employment_type" defaultValue={employee.employment_type ?? 'regular'} className={inp}>
+                <option value="regular">Regular</option>
+                <option value="probationary">Probationary</option>
+                <option value="contractual">Contractual</option>
+                <option value="project-based">Project-based</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Hourly Rate (PHP) *</label>
+              <input name="hourly_rate" type="number" required min="0" step="0.01" defaultValue={employee.hourly_rate} className={inp} />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4 mt-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Date Hired / Onboarding</label>
+              <input name="date_hired" type="date" defaultValue={employee.date_hired ?? ''} className={inp} />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Contract End Date</label>
+              <input name="contract_end_date" type="date" defaultValue={employee.contract_end_date ?? ''} className={inp} />
+            </div>
           </div>
         </section>
 
